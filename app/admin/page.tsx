@@ -9,16 +9,20 @@ interface AdminData {
   content: SiteContent;
 }
 
-interface FailedEmailSummary {
-  id: string;
-  to: string;
-  subject: string;
+interface Order {
+  ref: string;
   sessionId: string;
-  errorMessage: string;
-  createdAt: number;
-  attempts: number;
-  lastAttemptAt: number;
+  created: number;
+  amount: number;
+  currency: string;
+  paymentStatus: string;
+  deliveryMethod: "delivery" | "pickup";
+  customer: { name: string | null; email: string | null; phone: string | null };
+  address: { line1: string | null; line2: string | null; postalCode: string | null; city: string | null; country: string | null } | null;
+  items: { name: string; qty: number }[];
+  dpd: { reference: string; tracking: { code: string; url: string }[] } | null;
 }
+
 
 export default function AdminPage() {
   const [password, setPassword] = useState("");
@@ -27,8 +31,9 @@ export default function AdminPage() {
   const [data, setData] = useState<AdminData | null>(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
-  const [failedEmails, setFailedEmails] = useState<FailedEmailSummary[]>([]);
-  const [emailBusy, setEmailBusy] = useState<string | null>(null);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [ordersError, setOrdersError] = useState("");
+  const [ordersLoading, setOrdersLoading] = useState(false);
 
   const login = async () => {
     setError("");
@@ -75,37 +80,25 @@ export default function AdminPage() {
     loadData();
   }, [token]);
 
-  const loadFailedEmails = useCallback(async () => {
+  const loadOrders = useCallback(async () => {
     if (!token) return;
+    setOrdersLoading(true);
+    setOrdersError("");
     try {
-      const res = await fetch("/api/admin/failed-emails", {
+      const res = await fetch("/api/admin/orders", {
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (!res.ok) return;
-      const json: { items: FailedEmailSummary[] } = await res.json();
-      setFailedEmails(json.items ?? []);
+      if (!res.ok) { setOrdersError("Stripe unreachable — try again."); return; }
+      const json: { orders: Order[] } = await res.json();
+      setOrders(json.orders ?? []);
     } catch {
-      /* ignore */
+      setOrdersError("Stripe unreachable — try again.");
+    } finally {
+      setOrdersLoading(false);
     }
   }, [token]);
 
-  useEffect(() => {
-    loadFailedEmails();
-  }, [loadFailedEmails]);
-
-  const failedEmailAction = async (id: string, action: "retry" | "delete") => {
-    setEmailBusy(id);
-    try {
-      await fetch("/api/admin/failed-emails", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ id, action }),
-      });
-      await loadFailedEmails();
-    } finally {
-      setEmailBusy(null);
-    }
-  };
+  useEffect(() => { loadOrders(); }, [loadOrders]);
 
   const saveAdminData = async (type: string, payload: unknown) => {
     setSaving(true);
@@ -168,6 +161,78 @@ export default function AdminPage() {
         {message && <p className="text-olive text-sm mb-4">{message}</p>}
 
         <div className="space-y-8">
+          {/* Orders — read straight from Stripe, enriched with the DPD record */}
+          <div className="bg-white/50 p-6 border border-ink/5">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-playfair text-lg text-ink">
+                Orders {orders.length > 0 && <span className="text-wine">({orders.length})</span>}
+              </h2>
+              <button onClick={loadOrders} className="text-[10px] uppercase tracking-wider text-warmgray hover:text-wine">
+                ↻ Refresh
+              </button>
+            </div>
+            <p className="text-xs text-warmgray/70 mb-3">
+              The 25 most recent paid orders, read live from Stripe. Nothing is stored here.
+            </p>
+
+            {ordersError && <p className="text-xs text-wine mb-2">{ordersError}</p>}
+            {ordersLoading && orders.length === 0 && <p className="text-xs text-warmgray">Loading...</p>}
+            {!ordersLoading && !ordersError && orders.length === 0 && (
+              <p className="text-xs text-warmgray">No orders yet.</p>
+            )}
+
+            <div className="space-y-3">
+              {orders.map((o) => (
+                <div key={o.sessionId} className="border border-ink/10 p-3 text-xs">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-2">
+                    <span className="font-mono text-ink">#{o.ref}</span>
+                    <span className="text-warmgray">{new Date(o.created).toLocaleString("fr-FR")}</span>
+                    <span className="text-ink font-medium">{(o.amount / 100).toFixed(2)} {o.currency}</span>
+                    <span className="uppercase tracking-wider text-[9px] text-warmgray">
+                      {o.deliveryMethod === "delivery" ? "Delivery" : "Pickup"}
+                    </span>
+                    {o.paymentStatus !== "paid" && (
+                      <span className="text-[9px] uppercase tracking-wider text-wine">{o.paymentStatus}</span>
+                    )}
+                  </div>
+
+                  <div className="text-warmgray mb-1">
+                    {o.customer.name && <span className="text-ink">{o.customer.name}</span>}
+                    {o.customer.email && <span> · {o.customer.email}</span>}
+                    {o.customer.phone && <span> · {o.customer.phone}</span>}
+                  </div>
+
+                  {o.address && (
+                    <div className="text-warmgray mb-1">
+                      {o.address.line1}{o.address.line2 ? `, ${o.address.line2}` : ""} — {o.address.postalCode} {o.address.city} ({o.address.country})
+                    </div>
+                  )}
+
+                  {o.items.length > 0 && (
+                    <ul className="text-ink mb-1 space-y-0.5">
+                      {o.items.map((it, i) => (
+                        <li key={i}><span className="text-warmgray">{it.qty} ×</span> {it.name}</li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {o.dpd && (
+                    <div className="text-warmgray border-t border-ink/10 pt-2 mt-2">
+                      DPD <span className="font-mono text-ink">{o.dpd.reference}</span>
+                      {o.dpd.tracking.length > 0 ? (
+                        <> — {o.dpd.tracking.map((t) => (
+                          <a key={t.code} href={t.url} target="_blank" rel="noopener noreferrer" className="text-wine hover:underline mr-2 font-mono">{t.code}</a>
+                        ))}</>
+                      ) : (
+                        <> — draft awaiting confirmation in Web Parcel</>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+
           {/* Wines — read-only (managed from Vins Fins admin) */}
           <div className="bg-white/50 p-6 border border-ink/5">
             <div className="flex items-center justify-between mb-4">
@@ -210,51 +275,6 @@ export default function AdminPage() {
             />
           </div>
 
-          {/* Failed Emails */}
-          <div className="bg-white/50 p-6 border border-ink/5">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="font-playfair text-lg text-ink">
-                Failed Emails {failedEmails.length > 0 && <span className="text-wine">({failedEmails.length})</span>}
-              </h2>
-              <button onClick={loadFailedEmails} className="text-[10px] uppercase tracking-wider text-warmgray hover:text-wine">
-                ↻ Refresh
-              </button>
-            </div>
-            {failedEmails.length === 0 ? (
-              <p className="text-xs text-warmgray">No failed order confirmations.</p>
-            ) : (
-              <div className="space-y-3">
-                {failedEmails.map((f) => (
-                  <div key={f.id} className="border border-ink/10 p-3 text-xs">
-                    <div className="flex flex-wrap gap-x-4 gap-y-1 mb-1 text-warmgray">
-                      <span><strong className="text-ink">To:</strong> {f.to}</span>
-                      <span><strong className="text-ink">Order:</strong> <span className="font-mono">{f.sessionId.slice(-8).toUpperCase()}</span></span>
-                      <span><strong className="text-ink">Attempts:</strong> {f.attempts}</span>
-                      <span><strong className="text-ink">Last:</strong> {new Date(f.lastAttemptAt).toLocaleString("fr-FR")}</span>
-                    </div>
-                    <div className="text-ink mb-1">{f.subject}</div>
-                    <div className="text-wine break-all mb-2">{f.errorMessage}</div>
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => failedEmailAction(f.id, "retry")}
-                        disabled={emailBusy === f.id}
-                        className="btn-mustard text-[9px] disabled:opacity-50"
-                      >
-                        {emailBusy === f.id ? "..." : "Retry"}
-                      </button>
-                      <button
-                        onClick={() => failedEmailAction(f.id, "delete")}
-                        disabled={emailBusy === f.id}
-                        className="text-[10px] uppercase tracking-wider text-warmgray hover:text-wine disabled:opacity-50"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
         </div>
       </div>
     </div>

@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
-import { sendOrderConfirmation, retrySendEmail, esc } from "@/lib/email";
 import { releaseStock } from "@/lib/stock";
 import { isShipCountry } from "@/lib/dpd";
 import { createDraftShipment, isDpdConfigured } from "@/lib/dpd-api";
@@ -23,7 +22,6 @@ function isGrocerieCharge(c: Stripe.Charge): boolean {
   return c.metadata?.source === "grocerie";
 }
 
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "info@lagrocerie.lu";
 
 /**
  * Stripe moved the collected shipping address to `collected_information` in the
@@ -65,12 +63,6 @@ function parseSessionItems(session: Stripe.Checkout.Session): { wineId: string; 
   } catch {
     return [];
   }
-}
-
-async function notifyAdmin(subject: string, html: string): Promise<void> {
-  await retrySendEmail({ to: ADMIN_EMAIL, subject, html }).catch(() => {
-    /* best effort: the console.error above is the last resort */
-  });
 }
 
 /**
@@ -130,16 +122,9 @@ async function bookDpdShipment(session: Stripe.Checkout.Session): Promise<void> 
     }));
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
+    // Log-only: there is no alerting channel. A paid order with no parcel is
+    // found by reading the function logs or by the order never shipping.
     console.error(`[grocerie webhook] DPD booking failed for ${ref}: ${message}`);
-    await notifyAdmin(
-      `[DPD] Order #${ref} — book this parcel by hand`,
-      `<p>The order was paid and confirmed, but no DPD reference came back.</p>
-       <p><strong>Reason:</strong> ${esc(message)}</p>
-       <p><strong>Check Web Parcel for this order reference BEFORE creating anything</strong>:
-          a call can fail after DPD has already accepted the parcel, and creating it
-          again would mean paying twice.</p>
-       <p>Order <strong>#${esc(ref)}</strong>.</p>`,
-    );
     return;
   }
 
@@ -155,51 +140,30 @@ async function bookDpdShipment(session: Stripe.Checkout.Session): Promise<void> 
         reference,
         orderRef: ref,
         sessionId: session.id,
-        email: session.customer_details?.email ?? null,
         parcels: Number(session.metadata?.parcels ?? 1),
-        trackingSent: false,
+        trackingCollected: false,
         attempts: 0,
         createdAt: Date.now(),
       },
       { ex: 90 * 24 * 60 * 60 },
     );
   } catch (err) {
-    // The parcel EXISTS. Only the tracking-email queue entry is missing, so say
-    // exactly that rather than sending the shop off to create a duplicate.
+    // The parcel EXISTS but is not in the sync queue, so it will never pick up
+    // a tracking code. Recoverable by hand from the portal; do NOT rebook.
     const message = err instanceof Error ? err.message : String(err);
     console.error(`[grocerie webhook] DPD draft ${reference} created but not queued: ${message}`);
-    await notifyAdmin(
-      `[DPD] Order #${ref} — parcel booked, tracking email not queued`,
-      `<p>DPD draft <strong>${esc(reference)}</strong> was created for order
-         <strong>#${esc(ref)}</strong>. Do NOT create it again.</p>
-       <p>Only the tracking-email queue entry failed, so send the customer their
-          tracking number by hand once you confirm the parcel.</p>
-       <p><strong>Reason:</strong> ${esc(message)}</p>`,
-    );
   }
 }
 
 async function fulfillOrder(session: Stripe.Checkout.Session) {
   if (await isAlreadyProcessed(session.id)) return;
   try {
-    const lineItemsResponse = await stripe.checkout.sessions.listLineItems(session.id, {
-      limit: 100,
-    });
-
-    const orderItems = lineItemsResponse.data.map((item) => ({
-      description: item.description || "Article",
-      quantity: item.quantity || 1,
-      amount: item.amount_total / (item.quantity || 1),
-    }));
-
     // No expand: collected_information is returned inline, and asking Stripe to
     // expand it (or the retired shipping_details) is a 400.
     const fullSession = await stripe.checkout.sessions.retrieve(session.id);
 
-    await sendOrderConfirmation(fullSession, orderItems);
-
     // Hand the parcel to DPD. Never throws, so a carrier problem cannot
-    // un-poison the idempotency claim and re-send the confirmation email.
+    // un-poison the idempotency claim and re-run fulfilment.
     await bookDpdShipment(fullSession);
   } catch (err) {
     // Un-poison the SETNX idempotency claim. Stripe will retry the webhook;
