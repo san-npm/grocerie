@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { getLocale, SITE_URL } from "@/lib/i18n";
 import { buildPageMetadata, caveBreadcrumb } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
-import { loadData } from "@/lib/storage";
+import { DataProvider } from "@/context/DataContext";
+import { loadWines, publicWine } from "@/lib/storage";
 import { wines as defaultWines, type Wine } from "@/data/wines";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -13,7 +14,7 @@ export default async function CaveLayout({ children }: { children: React.ReactNo
   const locale = await getLocale();
   let wines: Wine[] = defaultWines;
   try {
-    wines = (await loadData("wines", defaultWines)) as Wine[];
+    wines = await loadWines();
   } catch { /* fall through to static defaults */ }
 
   const shown = wines.filter((w) => w.isAvailable && w.priceShop > 0);
@@ -35,10 +36,10 @@ export default async function CaveLayout({ children }: { children: React.ReactNo
   };
 
   return (
-    <>
+    <DataProvider initialWines={shown.map(publicWine)}>
       <JsonLd id="json-ld-cave-breadcrumb" data={caveBreadcrumb(locale)} />
       <JsonLd id="json-ld-cave-itemlist" data={itemListJsonLd} />
       {children}
-    </>
+    </DataProvider>
   );
 }

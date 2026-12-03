@@ -1,5 +1,7 @@
+import { cache } from "react";
 import { kv } from "@vercel/kv";
 import { unstable_noStore as noStore } from "next/cache";
+import { wines as defaultWines, type Wine } from "@/data/wines";
 
 // Source of truth for "wines" and "content" is the shared KV (same Redis
 // instance connected to both vinsfins and grocerie). Vinsfins migrated
@@ -27,4 +29,34 @@ export async function saveData(key: string, data: unknown): Promise<void> {
   // KV is server-side-only and the public reader API (/api/public/*)
   // already serves whatever subset of fields is intentionally public.
   await kv.set(`${KV_PREFIX}${key}`, data);
+}
+
+// One KV read per page render: generateMetadata and the /cave layouts share
+// it. Pages only. Checkout and stock reservation keep calling loadData so
+// they always read fresh stock.
+export const loadWines = cache(async () => (await loadData("wines", defaultWines)) as Wine[]);
+
+// Strip internal fields (stock / supplier / barcode) before a wine leaves
+// the server. The shared KV stores the full record so server-side stock
+// reservation works; we just don't expose those fields to the browser.
+export function publicWine(w: Wine): Omit<Wine, "stock"> {
+  return {
+    id: w.id,
+    name: w.name,
+    region: w.region,
+    country: w.country,
+    grape: w.grape,
+    category: w.category,
+    section: w.section,
+    description: w.description,
+    priceGlass: w.priceGlass,
+    priceBottle: w.priceBottle,
+    priceShop: w.priceShop,
+    image: w.image,
+    isAvailable: w.isAvailable,
+    isFeatured: w.isFeatured,
+    isOrganic: w.isOrganic,
+    isBiodynamic: w.isBiodynamic,
+    isNatural: w.isNatural,
+  };
 }

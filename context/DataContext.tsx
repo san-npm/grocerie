@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { createContext, useContext, ReactNode } from "react";
 import { wines as defaultWines, Wine } from "@/data/wines";
 
 interface DataContextType {
@@ -20,27 +20,12 @@ export function DataProvider({
   children: ReactNode;
   initialWines?: Wine[];
 }) {
-  // Seed from the shared KV catalogue resolved server-side in app/layout.tsx so
-  // the SSR/first paint (and crawlers / no-JS clients) see the live catalogue,
-  // not the static fallback. Fall back to the bundled list only if KV is empty.
-  const seed = initialWines && initialWines.length ? initialWines : defaultWines;
-  const [wines, setWines] = useState<Wine[]>(seed);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    async function fetchData() {
-      try {
-        const res = await fetch("/api/public/wines");
-        if (res.ok) setWines(await res.json());
-      } catch {
-        // Keep the server-seeded catalogue
-      }
-    }
-    fetchData();
-  }, []);
+  // Seeded server-side by app/cave/layout.tsx with the public fields of the
+  // on-sale wines from the shared KV catalogue (bundled list if KV misses).
+  const wines = initialWines ?? defaultWines;
 
   return (
-    <DataContext.Provider value={{ wines, loading }}>
+    <DataContext.Provider value={{ wines, loading: false }}>
       {children}
     </DataContext.Provider>
   );

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getLocale } from "@/lib/i18n";
 import { buildWineMetadata, productJsonLd, wineBreadcrumb } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
-import { loadData } from "@/lib/storage";
+import { loadWines } from "@/lib/storage";
 import { wines as defaultWines, type Wine } from "@/data/wines";
 
 // Only boutique wines (on sale, priceShop > 0) get a /cave/<id> page, matching
@@ -14,7 +14,7 @@ function isBoutiqueWine(w: Wine | undefined): w is Wine {
 
 async function getWine(id: string): Promise<Wine | null> {
   try {
-    const wines = (await loadData("wines", defaultWines)) as Wine[];
+    const wines = await loadWines();
     const w = wines.find((x) => x.id === id);
     return isBoutiqueWine(w) ? w : null;
   } catch {
