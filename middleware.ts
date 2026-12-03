@@ -95,10 +95,8 @@ export function middleware(request: NextRequest) {
 export const config = {
   // /admin is intentionally INCLUDED in the matcher so the in-middleware
   // /admin branch (which sets nonce + CSP) is actually reachable. /api and
-  // static asset paths stay excluded — middleware returns early for /api
-  // anyway, and skipping them in the matcher avoids the cold-start hit per
-  // asset request.
-  matcher: [
-    "/((?!_next|api|favicon\\.ico|robots\\.txt|sitemap\\.xml|og-image|images|icons).*)",
-  ],
+  // any path with a file extension (public images, robots.txt, llms.txt)
+  // stay excluded: middleware returns early for /api anyway, and skipping
+  // files avoids an invocation per asset request.
+  matcher: ["/((?!_next|api|.*\\..*).*)"],
 };
