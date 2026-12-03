@@ -2,6 +2,7 @@ import { cache } from "react";
 import { kv } from "@vercel/kv";
 import { unstable_noStore as noStore } from "next/cache";
 import { wines as defaultWines, type Wine } from "@/data/wines";
+import catalogue from "@/data/catalogue.json";
 
 // Source of truth for "wines" and "content" is the shared KV (same Redis
 // instance connected to both vinsfins and grocerie). Vinsfins migrated
@@ -13,6 +14,11 @@ const KV_PREFIX = "data:";
 
 export async function loadData(key: string, fallback: unknown): Promise<unknown> {
   noStore();
+  // The wine catalogue is bundled, not read from KV: the ~540 KB value used up
+  // the free KV plan's monthly bandwidth in about two days. KV keeps only the
+  // small keys (stock counters, order flags, rate limits). Edit
+  // data/catalogue.json to change wines.
+  if (key === "wines") return catalogue;
   try {
     const cached = await kv.get<unknown>(`${KV_PREFIX}${key}`);
     if (cached !== null && cached !== undefined) return cached;
