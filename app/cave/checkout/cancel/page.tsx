@@ -47,8 +47,8 @@ export default function CheckoutCancelPage() {
         <p className="text-warmgray mb-2">{l.message}</p>
         <p className="text-sm text-warmgray/60 mb-8">{l.note}</p>
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
-          <Link href={localePath("/cave/checkout")} className="btn-mustard">{l.retry}</Link>
-          <Link href={localePath("/cave")} className="btn-outline">{l.keepShopping}</Link>
+          <Link prefetch={false} href={localePath("/cave/checkout")} className="btn-mustard">{l.retry}</Link>
+          <Link prefetch={false} href={localePath("/cave")} className="btn-outline">{l.keepShopping}</Link>
         </div>
       </div>
     </main>

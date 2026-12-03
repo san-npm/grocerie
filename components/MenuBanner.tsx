@@ -44,6 +44,7 @@ export default function MenuBanner() {
     >
       <div className="relative max-w-7xl mx-auto px-10 h-10 flex items-center justify-center">
         <Link
+          prefetch={false}
           href={localePath("/mezzocuore")}
           className="flex items-center gap-2 text-[11px] sm:text-xs leading-tight tracking-wide uppercase font-light text-center hover:underline"
         >

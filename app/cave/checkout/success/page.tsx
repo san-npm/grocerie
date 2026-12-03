@@ -145,8 +145,8 @@ export default function CheckoutSuccessPage() {
         )}
 
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
-          <Link href={localePath("/cave")} className="btn-mustard">{l.backToShop}</Link>
-          <Link href={localePath("/")} className="btn-outline">{l.home}</Link>
+          <Link prefetch={false} href={localePath("/cave")} className="btn-mustard">{l.backToShop}</Link>
+          <Link prefetch={false} href={localePath("/")} className="btn-outline">{l.home}</Link>
         </div>
       </div>
     </main>

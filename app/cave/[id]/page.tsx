@@ -19,7 +19,7 @@ export default function WineDetailPage() {
     return (
       <main className="relative z-[1] pt-32 pb-24 px-6 text-center">
         <p className="text-warmgray text-lg mb-6">{t("product.notFound")}</p>
-        <Link href={localePath("/cave")} className="btn-outline">
+        <Link prefetch={false} href={localePath("/cave")} className="btn-outline">
           {t("product.backToShopBtn")}
         </Link>
       </main>
@@ -29,7 +29,7 @@ export default function WineDetailPage() {
   return (
     <main className="relative z-[1] pt-28 pb-24 px-6">
       <div className="max-w-5xl mx-auto">
-        <Link href={localePath("/cave")} className="text-mustard-dark text-xs tracking-wider hover:text-mustard transition-colors">
+        <Link prefetch={false} href={localePath("/cave")} className="text-mustard-dark text-xs tracking-wider hover:text-mustard transition-colors">
           {t("product.backToShop")}
         </Link>
 

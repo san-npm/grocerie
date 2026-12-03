@@ -113,7 +113,7 @@ export default function AboutPage() {
         <div className="max-w-3xl mx-auto text-center">
           <h2 className="font-playfair text-3xl text-cream mb-6">{t("about.ctaTitle")}</h2>
           <p className="text-cream/70 leading-relaxed mb-10">{t("about.ctaDesc")}</p>
-          <Link href={localePath("/contact")} className="bg-ink text-cream px-8 py-3 font-light tracking-luxury uppercase text-[10px] hover:bg-ink/80 transition-all duration-500 inline-block">
+          <Link prefetch={false} href={localePath("/contact")} className="bg-ink text-cream px-8 py-3 font-light tracking-luxury uppercase text-[10px] hover:bg-ink/80 transition-all duration-500 inline-block">
             {t("about.ctaButton")}
           </Link>
         </div>

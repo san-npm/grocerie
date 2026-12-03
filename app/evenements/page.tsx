@@ -89,7 +89,7 @@ export default function EvenementsPage() {
           <p className="text-cream/70 leading-relaxed mb-10">
             {t("events.ctaDesc")}
           </p>
-          <Link href={localePath("/contact")} className="bg-ink text-cream px-8 py-3 font-light tracking-luxury uppercase text-[10px] hover:bg-ink/80 transition-all duration-500 inline-block">
+          <Link prefetch={false} href={localePath("/contact")} className="bg-ink text-cream px-8 py-3 font-light tracking-luxury uppercase text-[10px] hover:bg-ink/80 transition-all duration-500 inline-block">
             {t("events.ctaButton")}
           </Link>
         </div>

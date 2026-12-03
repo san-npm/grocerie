@@ -45,7 +45,7 @@ export default function CartSidebar() {
             <div className="text-center py-16">
               <p className="text-warmgray mb-2">{t("cartSidebar.empty")}</p>
               <p className="text-xs text-warmgray/60 mb-6">{t("cartSidebar.emptyDesc")}</p>
-              <Link href={localePath("/cave")} onClick={() => setIsCartOpen(false)} className="btn-outline text-xs inline-block">
+              <Link prefetch={false} href={localePath("/cave")} onClick={() => setIsCartOpen(false)} className="btn-outline text-xs inline-block">
                 {t("cartSidebar.browseWines")}
               </Link>
             </div>
@@ -96,6 +96,7 @@ export default function CartSidebar() {
             </div>
             <p className="text-xs text-warmgray/60">{t("cartSidebar.shippingNote")}</p>
             <Link
+              prefetch={false}
               href={localePath("/cave/checkout")}
               onClick={() => setIsCartOpen(false)}
               className="btn-mustard w-full text-center block"
@@ -103,6 +104,7 @@ export default function CartSidebar() {
               {t("cartSidebar.checkout")}
             </Link>
             <Link
+              prefetch={false}
               href={localePath("/cave")}
               onClick={() => setIsCartOpen(false)}
               className="btn-outline w-full text-center block"

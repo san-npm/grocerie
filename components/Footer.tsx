@@ -15,7 +15,7 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-12">
           {/* Brand */}
           <div>
-            <Link href={localePath("/")} className="block">
+            <Link prefetch={false} href={localePath("/")} className="block">
               <Image
                 src="/lagrocerie-logo.png"
                 alt="La Grocerie"
@@ -32,11 +32,11 @@ export default function Footer() {
           {/* Explore */}
           <div className="space-y-3 text-sm text-warmgray">
             <p className="text-cream font-playfair text-base mb-4">{t("footer.explore")}</p>
-            <Link href={localePath("/mezzocuore")} className="block hover:text-cream transition-colors">{t("footer.mezzocuore")}</Link>
-            <Link href={localePath("/epicerie")} className="block hover:text-cream transition-colors">{t("footer.epicerie")}</Link>
-            <Link href={localePath("/cave")} className="block hover:text-cream transition-colors">{t("footer.cave")}</Link>
-            <Link href={localePath("/evenements")} className="block hover:text-cream transition-colors">{t("footer.events")}</Link>
-            <Link href={localePath("/a-propos")} className="block hover:text-cream transition-colors">{t("nav.about")}</Link>
+            <Link prefetch={false} href={localePath("/mezzocuore")} className="block hover:text-cream transition-colors">{t("footer.mezzocuore")}</Link>
+            <Link prefetch={false} href={localePath("/epicerie")} className="block hover:text-cream transition-colors">{t("footer.epicerie")}</Link>
+            <Link prefetch={false} href={localePath("/cave")} className="block hover:text-cream transition-colors">{t("footer.cave")}</Link>
+            <Link prefetch={false} href={localePath("/evenements")} className="block hover:text-cream transition-colors">{t("footer.events")}</Link>
+            <Link prefetch={false} href={localePath("/a-propos")} className="block hover:text-cream transition-colors">{t("nav.about")}</Link>
           </div>
 
           {/* Visit */}
@@ -74,9 +74,9 @@ export default function Footer() {
         <div className="mt-16 pt-6 border-t border-cream/5 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-cream/30">
           <span>{t("footer.copyright")}</span>
           <div className="flex gap-4">
-            <Link href={localePath("/legal/cgv")} className="hover:text-cream/60">CGV</Link>
-            <Link href={localePath("/legal/confidentialite")} className="hover:text-cream/60">Confidentialité</Link>
-            <Link href={localePath("/legal/remboursement")} className="hover:text-cream/60">Remboursement</Link>
+            <Link prefetch={false} href={localePath("/legal/cgv")} className="hover:text-cream/60">CGV</Link>
+            <Link prefetch={false} href={localePath("/legal/confidentialite")} className="hover:text-cream/60">Confidentialité</Link>
+            <Link prefetch={false} href={localePath("/legal/remboursement")} className="hover:text-cream/60">Remboursement</Link>
           </div>
         </div>
       </div>

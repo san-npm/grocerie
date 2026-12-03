@@ -75,7 +75,7 @@ export default function Navigation() {
         }`}
       >
         <div className="max-w-7xl mx-auto px-6 flex items-center justify-between h-20">
-          <Link href={localePath("/")} className="block transition-opacity hover:opacity-80">
+          <Link prefetch={false} href={localePath("/")} className="block transition-opacity hover:opacity-80">
             <Image
               src="/lagrocerie-logo.png"
               alt="La Grocerie"
@@ -89,6 +89,7 @@ export default function Navigation() {
           <div className="hidden lg:flex items-center gap-7">
             {navLinks.map((link) => (
               <Link
+                prefetch={false}
                 key={link.href}
                 href={localePath(link.href)}
                 className={`text-[11px] tracking-luxury uppercase transition-colors ${
@@ -180,7 +181,7 @@ export default function Navigation() {
             </svg>
           </button>
 
-          <Link href={localePath("/")} onClick={() => setMobileOpen(false)} className="block mb-8">
+          <Link prefetch={false} href={localePath("/")} onClick={() => setMobileOpen(false)} className="block mb-8">
             <Image
               src="/lagrocerie-logo.png"
               alt="La Grocerie"
@@ -192,6 +193,7 @@ export default function Navigation() {
 
           {navLinks.map((link) => (
             <Link
+              prefetch={false}
               key={link.href}
               href={localePath(link.href)}
               onClick={() => setMobileOpen(false)}

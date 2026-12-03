@@ -190,7 +190,7 @@ export default function CheckoutPage() {
     return (
       <main className="relative z-[1] pt-32 pb-24 px-6 text-center">
         <h1 className="font-playfair text-3xl text-ink mb-4">{l.emptyCart}</h1>
-        <Link href={localePath("/cave")} className="btn-outline">{l.backToShop}</Link>
+        <Link prefetch={false} href={localePath("/cave")} className="btn-outline">{l.backToShop}</Link>
       </main>
     );
   }

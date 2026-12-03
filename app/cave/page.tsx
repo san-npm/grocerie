@@ -105,6 +105,7 @@ export default function CavePage() {
                   <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
                     {sectionWines.map((wine) => (
                       <Link
+                        prefetch={false}
                         key={wine.id}
                         href={localePath(`/cave/${wine.id}`)}
                         className="group"

@@ -40,12 +40,14 @@ export default async function NotFound() {
         <p className="text-warmgray font-light mb-8">{t.body}</p>
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
           <Link
+            prefetch={false}
             href={localePath("/", locale)}
             className="inline-flex items-center px-6 py-3 bg-mustard text-cream text-[10px] tracking-luxury uppercase hover:bg-mustard-dark transition-colors"
           >
             {t.home}
           </Link>
           <Link
+            prefetch={false}
             href={localePath("/cave", locale)}
             className="inline-flex items-center px-6 py-3 border border-ink/20 text-ink text-[10px] tracking-luxury uppercase hover:bg-ink hover:text-cream transition-colors"
           >
