@@ -10,6 +10,10 @@ const projectRoot = dirname(fileURLToPath(import.meta.url));
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   turbopack: { root: projectRoot },
+  // Keep <title>/meta/canonical in <head> for every client, as before the
+  // root layout stopped awaiting KV. Without this, /cave/[id] streams its
+  // metadata into <body> for browsers, Googlebot and AI crawlers.
+  htmlLimitedBots: /.*/,
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "images.unsplash.com" },
