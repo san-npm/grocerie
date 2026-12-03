@@ -1,4 +1,3 @@
-import { list } from "@vercel/blob";
 import { kv } from "@vercel/kv";
 import { unstable_noStore as noStore } from "next/cache";
 
@@ -6,32 +5,17 @@ import { unstable_noStore as noStore } from "next/cache";
 // instance connected to both vinsfins and grocerie). Vinsfins migrated
 // away from the public blob store because blob URLs leaked internal
 // fields (stock / supplier / barcode). Grocerie now follows suit:
-// reads/writes only go through KV. The legacy blob list() call on miss
-// stays as a last-resort bootstrap for keys that pre-date the KV move,
-// but saveData no longer writes a public blob copy — any new internal
-// field added to `content` would otherwise be enumerable at
-// <store>.public.blob.vercel-storage.com/lagrocerie/<key>.json.
+// reads/writes only go through KV, and a KV miss or outage returns the
+// bundled fallback. The legacy blob store is retired.
 const KV_PREFIX = "data:";
 
 export async function loadData(key: string, fallback: unknown): Promise<unknown> {
   noStore();
-  // 1. Shared KV — primary source of truth.
   try {
     const cached = await kv.get<unknown>(`${KV_PREFIX}${key}`);
     if (cached !== null && cached !== undefined) return cached;
   } catch {
-    // KV outage — try blob as last-resort bootstrap.
-  }
-  // 2. Legacy blob (bootstrap only — saveData no longer writes to blob).
-  try {
-    const prefix = key === "wines" ? "vinsfins" : "lagrocerie";
-    const { blobs } = await list({ prefix: `${prefix}/${key}` });
-    if (blobs.length) {
-      const res = await fetch(blobs[0].url, { cache: "no-store" });
-      if (res.ok) return await res.json();
-    }
-  } catch {
-    // fall through
+    // KV outage: bundled fallback. Blob store is retired.
   }
   return fallback;
 }
